@@ -1,6 +1,6 @@
 import { placeholderProfile } from "@/data/placeholders";
 import { LinksPlaceholder } from "@/features/links/link-row";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ProfileLink } from "@/components/app/profile-link";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@index/ui/components/button";
@@ -11,7 +11,6 @@ import { WeekLinks } from "@/features/links/week-links";
 import { useFeed, useFeedWeeks } from "./hooks/use-feed";
 import { usePeeking } from "./hooks/use-peeking";
 import { WeekPager } from "@/components/app/week-pager";
-import { WeekPicker } from "@/components/app/week-scrubber";
 import { useProfile } from "@/features/profiles/hooks/use-profiles";
 import { useViewer } from "@/hooks/use-api";
 import { monday, weekLabel } from "@/lib/weeks";
@@ -83,7 +82,6 @@ export function FeedPage({ week }: { week: string }) {
   const neighbors = useFeed(week).data?.pages[0];
   const weekIndex = useFeedWeeks();
   const weeks = weekIndex.weeks;
-  const [picking, setPicking] = useState(false);
   const go = (next: string) =>
     void navigate({ to: "/", search: { week: next }, replace: true, resetScroll: false });
   return (
@@ -92,16 +90,7 @@ export function FeedPage({ week }: { week: string }) {
         "week-feed h-full min-h-0 grid grid-rows-[auto_minmax(0,_1fr)] pt-[var(--page-top-space)] gap-7 [&>.page-heading]:m-0 [@media(width<=700px)]:gap-5 [@media(width<=700px)_and_(height<=740px)]:gap-3.5 [&>.page-heading_h1]:font-serif [&>.page-heading_h1]:font-bold [&>.page-heading_h1]:[font-variation-settings:'opsz'_60] [&>.page-heading_h1]:tracking-[-0.015em] [&>.page-heading_h1]:leading-[1] [&>.page-heading_h1]:text-[clamp(44px,_5vw,_62px)] [@media(width<=700px)_and_(height<=740px)]:[&>.page-heading_h1]:text-[36px]"
       }
     >
-      <Heading>
-        <button
-          type="button"
-          className={"week-title [font:inherit] tracking-[inherit] [color:inherit] text-left"}
-          aria-label={weekLabel(week) + ", jump to a week"}
-          onClick={() => setPicking(true)}
-        >
-          {weekLabel(week)}
-        </button>
-      </Heading>
+      <Heading>{weekLabel(week)}</Heading>
       <WeekPager week={week} weeks={weeks} neighbors={neighbors} label="Weekly feed" go={go}>
         {(date) => <WeekContent week={date} followingCount={profile.data?.followingCount} />}
       </WeekPager>
@@ -121,7 +110,6 @@ export function FeedPage({ week }: { week: string }) {
           </button>
         </p>
       )}
-      <WeekPicker open={picking} onOpenChange={setPicking} weeks={weeks} onPick={go} />
     </div>
   );
 }

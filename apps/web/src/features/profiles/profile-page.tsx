@@ -29,7 +29,7 @@ import { useLibraryWeeks } from "@/features/links/hooks/use-links";
 import { useAllGroups } from "@/features/groups/use-groups";
 import { WeekLinks } from "@/features/links/week-links";
 import { CreateGroup } from "@/features/groups/create-group";
-import { WeekPicker, WeekScrubber, type Week } from "@/components/app/week-scrubber";
+import { WeekScrubber, type Week } from "@/components/app/week-scrubber";
 import { monday, weekLabel, weekRange } from "@/lib/weeks";
 import { Connections } from "./connections";
 import { ListDock } from "./list-dock";
@@ -284,9 +284,9 @@ const HEADING_PX = 52;
 const WEEK_GAP_PX = 20;
 /**
  * One person's links as one continuous list of weeks. Each week's heading sticks while you
- * read it, and the scrubber (or the week title) jumps to any week. Weeks with nothing in the
- * chosen list are skipped. Only the weeks near the screen are rendered; the others hold the
- * space their link counts take, so the list scrolls and jumps as if they were there.
+ * read it, and the scrubber jumps to any week. Weeks with nothing in the chosen list are
+ * skipped. Only the weeks near the screen are rendered; the others hold the space their link
+ * counts take, so the list scrolls and jumps as if they were there.
  */
 function ProfileLinks({ userId, own, filter }: { userId: string; own: boolean; filter: string }) {
   const groups = useAllGroups(userId),
@@ -318,7 +318,6 @@ function ProfileLinks({ userId, own, filter }: { userId: string; own: boolean; f
     own && filter === "all"
       ? new Set(allGroups.filter((g) => g.visibility === "private").map((g) => g.id))
       : undefined;
-  const [picking, setPicking] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   // Rows take this height, so a week's links take its count of them, loaded or not.
   const row = useMediaQuery("(width <= 700px)") ? 46 : 48;
@@ -381,6 +380,8 @@ function ProfileLinks({ userId, own, filter }: { userId: string; own: boolean; f
       >
         {weeks.length ? (
           <>
+            {/* Ahead of the weeks, so the keyboard reaches it before their links. */}
+            <WeekScrubber weeks={weeks} active={onScreen} onJump={jump} />
             <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
               {rendered.map((item) => {
                 const w = weeks[item.index]!;
@@ -400,13 +401,11 @@ function ProfileLinks({ userId, own, filter }: { userId: string; own: boolean; f
                       add={w.weekStart === field}
                       showOwners={selected?.kind === "starred"}
                       lockedGroups={lockedGroups}
-                      onPick={() => setPicking(true)}
                     />
                   </div>
                 );
               })}
             </div>
-            <WeekScrubber weeks={weeks} active={onScreen} onJump={jump} />
           </>
         ) : (
           <div
@@ -429,7 +428,6 @@ function ProfileLinks({ userId, own, filter }: { userId: string; own: boolean; f
       {list.isFetchNextPageError && (
         <More hasNext isFetching={isFetchingNextPage} fetch={fetchNextPage} />
       )}
-      <WeekPicker open={picking} onOpenChange={setPicking} weeks={weeks} onPick={jump} />
     </div>
   );
 }
@@ -441,7 +439,6 @@ function ProfileWeek({
   add,
   showOwners,
   lockedGroups,
-  onPick,
 }: {
   userId: string;
   week: Week;
@@ -449,12 +446,11 @@ function ProfileWeek({
   add: boolean;
   showOwners: boolean;
   lockedGroups?: ReadonlySet<string>;
-  onPick: () => void;
 }) {
   return (
     <section
       className={
-        "profile-week [&_h2_button]:flex [&_h2_button]:[align-items:baseline] [&_h2_button]:gap-3 [&_h2_button]:text-[24px] [&_h2_button]:whitespace-nowrap [&_h2_span]:font-mono [&_h2_span]:text-[12px] [&_h2_span]:font-normal [&_h2_span]:[font-variation-settings:normal] [&_h2_span]:tracking-[0.06em] [&_h2_span]:uppercase [&_h2_span]:text-subtle-foreground [&_h2]:font-serif [&_h2]:font-bold [&_h2]:[font-variation-settings:'opsz'_60] [&_h2]:tracking-[-0.015em] [&_h2]:leading-[1]"
+        "profile-week [&_h2]:flex [&_h2]:[align-items:baseline] [&_h2]:gap-3 [&_h2]:text-[24px] [&_h2]:whitespace-nowrap [&_h2_span]:font-mono [&_h2_span]:text-[12px] [&_h2_span]:font-normal [&_h2_span]:[font-variation-settings:normal] [&_h2_span]:tracking-[0.06em] [&_h2_span]:uppercase [&_h2_span]:text-subtle-foreground [&_h2]:font-serif [&_h2]:font-bold [&_h2]:[font-variation-settings:'opsz'_60] [&_h2]:tracking-[-0.015em] [&_h2]:leading-[1]"
       }
       data-week={week.weekStart}
       aria-label={weekLabel(week.weekStart)}
@@ -465,14 +461,7 @@ function ProfileWeek({
         }
       >
         <h2>
-          <button
-            type="button"
-            onClick={onPick}
-            aria-label={"Jump to a week, now " + weekLabel(week.weekStart)}
-          >
-            {weekLabel(week.weekStart)}
-            <span>{weekRange(week.weekStart)}</span>
-          </button>
+          {weekLabel(week.weekStart)} <span>{weekRange(week.weekStart)}</span>
         </h2>
       </div>
       <WeekLinks

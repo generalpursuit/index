@@ -3,10 +3,9 @@ import { useWeekPager, type WeekNeighbors } from "@/hooks/use-week-pager";
 import { WeekScrubber, type Week } from "./week-scrubber";
 
 /**
- * Weeks as pages that change only on purpose: the scrubber (or the week list behind the
- * title) picks a week, so reaching the end of a list never moves you to another week. A
- * neighboring week slides into place before `go` puts it in the URL; farther weeks open
- * directly. Only the settled week is interactive.
+ * Weeks as pages that change only on purpose: the scrubber picks a week, so reaching the end
+ * of a list never moves you to another week. A neighboring week slides into place before `go`
+ * puts it in the URL; farther weeks open directly. Only the settled week is interactive.
  */
 export function WeekPager({
   week,
@@ -39,6 +38,8 @@ export function WeekPager({
   };
   return (
     <>
+      {/* Ahead of the pages, so the keyboard reaches it before their links. */}
+      <WeekScrubber weeks={weeks} active={[week]} onJump={jump} />
       <div
         ref={viewport}
         className={
@@ -62,7 +63,6 @@ export function WeekPager({
           </section>
         ))}
       </div>
-      <WeekScrubber weeks={weeks} active={[week]} onJump={jump} />
     </>
   );
 }

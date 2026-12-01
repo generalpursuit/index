@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { desktopHaptic } from "@/lib/desktop";
 import { weekLabel, weekNumber, weekRange, yearMarks } from "@/lib/weeks";
-import { Modal } from "@index/ui/components/modal";
 
 export type Week = { weekStart: string; count: number };
 
@@ -14,9 +13,9 @@ type Spot = { index: number; inside: boolean; fresh: boolean; roll?: "older" | "
  * A strip along the right edge with one tick per week, read like a ruler: length shows the unit
  * and ink the state. Weeks are short and light, the weeks on screen dark at a middle length, and
  * the first week of a year long. Weeks near the cursor surface. Hovering names a week. Pressing
- * goes there, and dragging scrubs through the weeks with the page following. It is a pointer
- * shortcut: the week title opens the same choice as a list (`WeekPicker`) for keyboards and screen
- * readers.
+ * goes there, and dragging scrubs through the weeks with the page following. The feed has no
+ * other control for its week, so this is also a slider: arrow keys and screen readers step
+ * through the weeks, from the first one on screen.
  */
 export function WeekScrubber({
   weeks,
@@ -40,6 +39,8 @@ export function WeekScrubber({
   // Every range this list can show, stacked unseen under the label, so it keeps one size.
   const ranges = useMemo(() => [...new Set(weeks.map((w) => weekRange(w.weekStart)))], [weeks]);
   const count = weeks.length;
+  const at = weeks.findIndex((w) => active.includes(w.weekStart));
+  const current = weeks[at];
   useLayoutEffect(() => {
     const element = rail.current;
     if (!element) return;
@@ -81,6 +82,10 @@ export function WeekScrubber({
     setSpot(null);
     rail.current?.style.removeProperty("--at");
   };
+  const step = (to: number) => {
+    const index = Math.min(count - 1, Math.max(0, to));
+    if (index !== at) go(index, false);
+  };
   const shown = spot && weeks[spot.index];
   return (
     <div
@@ -89,7 +94,15 @@ export function WeekScrubber({
         // Centered on the screen like the navigation rail, above the bar along a phone's foot.
         "week-scrubber [--bottom-bar:0px] fixed top-[calc((100dvh_+_var(--titlebar-inset)_-_var(--bottom-bar))_/_2)] left-[min(calc(50%_+_50px_+_370px_+_16px),_calc(100%_-_36px))] z-5 flex flex-col w-7 h-[min(60dvh,_calc(var(--weeks)_*_12px))] -translate-y-1/2 cursor-pointer touch-none select-none [-webkit-touch-callout:none] [--at:-1000] [@media(width<=700px)]:[--bottom-bar:calc(66px_+_env(safe-area-inset-bottom))] [@media(width<=700px)]:right-1 [@media(width<=700px)]:left-auto"
       }
-      aria-hidden="true"
+      role="slider"
+      tabIndex={0}
+      aria-label="Week"
+      aria-orientation="vertical"
+      // Newer weeks sit higher, so they are the greater values and Up leads to them.
+      aria-valuemin={0}
+      aria-valuemax={count - 1}
+      aria-valuenow={count - 1 - Math.max(0, at)}
+      aria-valuetext={current && weekLabel(current.weekStart) + ", " + weekRange(current.weekStart)}
       style={{ "--weeks": count, "--reach": Math.max(2.5, SURFACE_PX / pitch) } as CSSProperties}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -116,6 +129,19 @@ export function WeekScrubber({
       }}
       onPointerLeave={() => {
         if (!pressed.current) hide();
+      }}
+      onKeyDown={(e) => {
+        const to = {
+          ArrowUp: at - 1,
+          ArrowRight: at - 1,
+          ArrowDown: at + 1,
+          ArrowLeft: at + 1,
+          Home: count - 1,
+          End: 0,
+        }[e.key];
+        if (to === undefined || e.metaKey || e.ctrlKey || e.altKey) return;
+        e.preventDefault();
+        step(to);
       }}
       // A long press would otherwise open the context menu on touch screens.
       onContextMenu={(e) => e.preventDefault()}
@@ -175,45 +201,5 @@ export function WeekScrubber({
         </span>
       </div>
     </div>
-  );
-}
-
-/** Every week as a list with its link count, for jumping without the scrubber. */
-export function WeekPicker({
-  open,
-  onOpenChange,
-  weeks,
-  onPick,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  weeks: Week[];
-  onPick: (week: string) => void;
-}) {
-  return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Weeks" fixedHeight>
-      <ul
-        className={
-          "week-picker flex flex-col [&_button]:grid [&_button]:grid-cols-[auto_1fr_auto] [&_button]:[align-items:baseline] [&_button]:gap-3 [&_button]:w-full [&_button]:min-h-12 [&_button]:text-left [&_strong]:font-serif [&_strong]:text-[18px] [&_strong]:font-bold [&_span]:font-mono [&_span]:text-[11px] [&_span]:tracking-[0.06em] [&_span]:uppercase [&_span]:text-subtle-foreground [&_small]:text-[12px] [&_small]:text-subtle-foreground [&_button:hover_strong]:underline [&_button:hover_strong]:underline-offset-[4px]"
-        }
-      >
-        {weeks.map((w) => (
-          <li key={w.weekStart}>
-            <button
-              type="button"
-              onClick={() => {
-                onOpenChange(false);
-                // After the sheet lets go of the page.
-                requestAnimationFrame(() => onPick(w.weekStart));
-              }}
-            >
-              <strong>{weekLabel(w.weekStart)}</strong>
-              <span>{weekRange(w.weekStart)}</span>
-              <small>{w.count === 1 ? "1 link" : w.count + " links"}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Modal>
   );
 }

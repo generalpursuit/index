@@ -142,7 +142,7 @@ for (const viewport of [
       await layout(page, "Email correction");
     });
 
-    test("destination menu, group, week, post and recipient sheets fit", async ({ page }) => {
+    test("destination menu, group, post and recipient sheets fit", async ({ page }) => {
       await login(page);
       await page
         .locator('.week-page[data-active="true"]')
@@ -159,9 +159,6 @@ for (const viewport of [
       await menu.getByRole("menuitem", { name: "New group…", exact: true }).click();
       let dialog = await dialogLayout(page, "New group");
       if (viewport.width <= 700) await expect(dialog).toBeFocused();
-      await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: /jump to a week/ }).click();
-      await dialogLayout(page, "Weeks");
       await page.keyboard.press("Escape");
       await page.locator('.week-page[data-active="true"] .own-links .link-open').first().click();
       dialog = await dialogLayout(page, "Post");

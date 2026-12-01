@@ -129,11 +129,9 @@ test("the profile lists weeks under sticky headings, with a scrubber and a list 
   await expect(older).toBeInViewport();
   await expect(ticks.nth(1)).toHaveAttribute("data-active", "true");
   // Chromium can leave a fractional CSS pixel after smooth scrolling settles.
-  await expect
-    .poll(() =>
-      scroller.evaluate((el) => Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop)),
-    )
-    .toBeLessThanOrEqual(1);
+  const fromEnd = () =>
+    scroller.evaluate((el) => Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop));
+  await expect.poll(fromEnd).toBeLessThanOrEqual(1);
   // The dock floats over the foot of the list, which scrolls far enough to clear it.
   const dock = page.getByRole("navigation", { name: "Lists" });
   const [lastRow, dockBox] = await Promise.all([
@@ -146,11 +144,13 @@ test("the profile lists weeks under sticky headings, with a scrubber and a list 
   await expect(ticks.first()).toHaveAttribute("data-active", "true");
   await scroller.evaluate((el) => el.scrollBy(0, 60));
   await expect.poll(headingOffset(weeks.first())).toBe(0);
+  // The week titles are only headings. Arrow keys on the scrubber step from the week being
+  // read, here to the last one, as far as the list goes.
+  await expect(page.locator(".profile-week-heading button")).toHaveCount(0);
+  expect(await fromEnd()).toBeGreaterThan(1);
+  await page.getByRole("slider", { name: "Week", exact: true }).press("ArrowDown");
+  await expect.poll(fromEnd).toBeLessThanOrEqual(1);
   await page.setViewportSize(viewport);
-  // The week titles open the same choice as a list, for keyboards and phones.
-  await older.getByRole("button", { name: /Jump to a week/ }).click();
-  await page.getByRole("dialog", { name: "Weeks" }).getByRole("button").first().click();
-  await expect(page.getByRole("dialog", { name: "Weeks" })).toHaveCount(0);
   // Chips link to each list. The one on screen sets where the add row starts saving.
   const chip = (name: string) => dock.getByRole("link", { name, exact: true });
   const destination = page.getByRole("button", { name: /^Save destination:/ });
@@ -213,12 +213,8 @@ test("a long profile renders only the weeks near the screen", async ({ page, req
   expect(await weeks.count()).toBeLessThan(20);
   const field = page.getByRole("textbox", { name: /Enter a link to add it/ });
   await field.fill("example.com/draft");
-  // The picker jumps to a week far down, which lands at the top under its heading.
-  await weeks
-    .first()
-    .getByRole("button", { name: /Jump to a week/ })
-    .click();
-  await page.getByRole("dialog", { name: "Weeks" }).getByRole("button").nth(102).click();
+  // The scrubber jumps to a week far down, which lands at the top under its heading.
+  await page.locator(".week-tick").nth(102).click();
   const far = page.locator(`.profile-week[data-week="${older[100]!.weekStart}"]`);
   const scroller = page.locator("#app-scroll");
   await expect

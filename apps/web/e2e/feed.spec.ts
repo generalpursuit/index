@@ -50,9 +50,7 @@ test("empty week keeps the fixed zones with an invitation and contextual discove
   await page.screenshot({ path: "test-results/empty-week-mobile.png" });
 });
 
-test("weeks change only through the scrubber or the week list, never by scrolling", async ({
-  page,
-}) => {
+test("weeks change only through the scrubber, never by scrolling", async ({ page }) => {
   await login(page, "alice");
   const pager = page.locator(".week-pager");
   const current = page.locator('.week-page[data-active="true"]');
@@ -91,18 +89,23 @@ test("weeks change only through the scrubber or the week list, never by scrollin
   await expect
     .poll(() => pager.evaluate((el) => Math.abs(el.scrollTop % el.clientHeight)))
     .toBeLessThan(2);
-  // The week title opens every week as a list, for keyboards and screen readers.
-  await page.getByRole("button", { name: /jump to a week/ }).click();
-  await page
-    .getByRole("dialog", { name: "Weeks" })
-    .getByRole("button", { name: /Week/ })
-    .first()
-    .click();
+  // The week title is only a heading. For keyboards and screen readers the scrubber is a
+  // slider, which names its week and steps through them with the arrow keys.
+  await expect(page.getByRole("heading", { level: 1 }).getByRole("button")).toHaveCount(0);
+  const slider = page.getByRole("slider", { name: "Week", exact: true });
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Week \d+, /);
+  const olderName = await slider.getAttribute("aria-valuetext");
+  await slider.press("ArrowUp");
+  await expect(current.locator(".own-links")).toContainText("Are.na");
+  await expect(ticks.first()).toHaveAttribute("data-active", "true");
+  await expect(slider).not.toHaveAttribute("aria-valuetext", olderName!);
+  await slider.press("ArrowDown");
+  await expect(current.locator(".own-links")).toContainText("Earlier notes");
+  await slider.press("End");
   await expect(current.locator(".own-links")).toContainText("Are.na");
   // Clicking the peeking box brings it into view instead of opening what is half hidden in it
   // (here the person's avatar, which would otherwise open their profile).
   const before = page.url();
-  await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
   // Locator.click can scroll the whole card into view first, removing its peeking state.
   // Use the visible sliver, as an actual pointer does, after the week has settled.
   await expect
@@ -131,8 +134,11 @@ test("weeks change only through the scrubber or the week list, never by scrollin
     .toBeLessThan(2);
 });
 
-for (const way of ["scrubber", "week list"] as const)
-  test(`a week chosen with the ${way} holds its place while it loads`, async ({ page }) => {
+// A press slides to a neighboring week before it is in the URL; a drag puts it there at once.
+for (const way of ["press", "drag"] as const)
+  test(`a week chosen with a ${way} on the scrubber holds its place while it loads`, async ({
+    page,
+  }) => {
     // The older week's feed waits until the test lets it through.
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
@@ -171,15 +177,9 @@ for (const way of ["scrubber", "week list"] as const)
         characterData: true,
       });
     });
-    if (way === "scrubber") await page.locator(".week-tick").nth(1).click();
-    else {
-      await page.getByRole("button", { name: /jump to a week/ }).click();
-      await page
-        .getByRole("dialog", { name: "Weeks" })
-        .getByRole("button", { name: /Week/ })
-        .nth(1)
-        .click();
-    }
+    const ticks = page.locator(".week-tick");
+    if (way === "press") await ticks.nth(1).click();
+    else await ticks.first().dragTo(ticks.nth(1));
     // The chosen week shows at once, as placeholders until its links arrive.
     await expect(page).toHaveURL(new RegExp(fixture.older));
     await expect(heading).not.toHaveText(start);
@@ -231,12 +231,7 @@ test("the week you leave keeps its draft and scroll while the next one loads", a
   await list.evaluate((el) => (el.scrollTop = 1000));
   const scrolled = await list.evaluate((el) => el.scrollTop);
   expect(scrolled).toBeGreaterThan(0);
-  await page.getByRole("button", { name: /jump to a week/ }).click();
-  await page
-    .getByRole("dialog", { name: "Weeks" })
-    .getByRole("button", { name: /Week/ })
-    .nth(1)
-    .click();
+  await page.locator(".week-tick").nth(1).click();
   await expect(page.locator('.week-page[data-active="true"]')).toHaveAttribute(
     "data-week",
     fixture.older,
@@ -271,12 +266,7 @@ test("Back and Forward land on the week of their history entry and stay there", 
   await expect(page.getByRole("dialog", { name: "Post", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: /jump to a week/ }).click();
-  await page
-    .getByRole("dialog", { name: "Weeks" })
-    .getByRole("button", { name: /Week/ })
-    .nth(1)
-    .click();
+  await page.locator(".week-tick").nth(1).click();
   await expect(current.locator(".own-links")).toContainText("Earlier notes");
   await settledOn(fixture.older);
   await page.goBack();
