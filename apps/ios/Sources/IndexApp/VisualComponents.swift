@@ -215,32 +215,3 @@ struct ProfileMetaLayout: Layout {
     return (CGSize(width: width, height: y + rowHeight), points)
   }
 }
-
-struct WeekPicker: View {
-  let weeks: [String]
-  let selected: String
-  let onSelect: (String) -> Void
-  @Environment(\.dismiss) private var dismiss
-  var body: some View {
-    ScrollViewReader { proxy in
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 0) {
-          PageHeading(title: "Jump to a week").padding(.bottom, 20)
-          ForEach(weeks, id: \.self) { week in
-            Button {
-              onSelect(week); dismiss()
-            } label: {
-              HStack {
-                Text(Week.label(week)).font(IndexFont.serif(24))
-                Text(weekRange(week)).font(IndexFont.mono(11)).foregroundStyle(IndexPalette.subtleForeground)
-                Spacer()
-                if week == selected { Image(systemName: "checkmark") }
-              }.padding(.vertical, 16).contentShape(Rectangle())
-            }.buttonStyle(.plain).id(week)
-              .accessibilityAddTraits(week == selected ? .isSelected : [])
-          }
-        }.padding(20)
-      }.onAppear { proxy.scrollTo(selected, anchor: .center) }
-    }.indexSheetStyle().presentationDetents([.medium, .large])
-  }
-}

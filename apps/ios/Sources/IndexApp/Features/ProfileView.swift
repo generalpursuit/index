@@ -24,7 +24,6 @@ struct ProfileView: View {
   // Starred holds other people's links, so it is a section of its own rather than a filter.
   private var starredGroup: LinkGroup? { groups.first { $0.kind == "starred" } }
   private var starredSection: Bool { filter == "starred" || selected?.kind == "starred" }
-  @State private var pickingWeek = false
   @State private var readingWeek = Week.monday()
   private var canAdd: Bool { own && !starredSection && (filter == "all" || selected?.kind == "custom") }
   var body: some View {
@@ -68,7 +67,7 @@ struct ProfileView: View {
                     .padding(.vertical, 60)
                 }
                 PageEnd(cursor: nextBefore) { try await loadWeeks(more: true) }
-                // Let the last heading reach the top when selected from the week picker.
+                // Let the last heading reach the top when selected with the scrubber.
                 if let last = weekIDs.last {
                   let rows = weeks.first { $0.weekStart == last }?.count ?? 0
                   Color.clear.frame(height: max(0, height - 52 - CGFloat(rows) * 46
@@ -91,11 +90,6 @@ struct ProfileView: View {
                 proxy.scrollTo(week, anchor: .top)
               }.frame(height: min(height * 0.6, CGFloat(weekIDs.count) * 12))
                 .padding(.trailing, 4)
-            }
-          }
-          .sheet(isPresented: $pickingWeek) {
-            WeekPicker(weeks: weekIDs, selected: readingWeek) { week in
-              withAnimation { proxy.scrollTo(week, anchor: .top) }
             }
           }
           .overlay(alignment: .bottom) {
@@ -147,17 +141,16 @@ struct ProfileView: View {
     }
   }
   private func weekHeader(_ week: String) -> some View {
-    HStack(spacing: 8) {
-      Button { pickingWeek = true } label: {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-          Text(Week.label(week)).font(IndexFont.serif(24)).tracking(-0.36)
-          Text(weekRange(week).uppercased()).font(IndexFont.mono(12)).tracking(0.72)
-            .foregroundStyle(IndexPalette.subtleForeground).lineLimit(1)
-        }.frame(minHeight: 52, alignment: .leading)
-      }.buttonStyle(.plain).accessibilityLabel("Jump to a week, now \(Week.label(week))")
-        .accessibilityAddTraits(.isHeader)
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
+      Text(Week.label(week)).font(IndexFont.serif(24)).tracking(-0.36)
+      Text(weekRange(week).uppercased()).font(IndexFont.mono(12)).tracking(0.72)
+        .foregroundStyle(IndexPalette.subtleForeground).lineLimit(1)
       Spacer(minLength: 0)
     }.frame(minHeight: 52).background(IndexPalette.background)
+      // One heading, reading the range as written rather than in capitals.
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(Week.label(week)), \(weekRange(week))")
+      .accessibilityAddTraits(.isHeader)
   }
   private var listDock: some View {
     ScrollViewReader { proxy in

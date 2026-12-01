@@ -6,8 +6,9 @@ import SwiftUI
 /// unit and ink the state. Weeks are short and light, the selected week dark at a middle length,
 /// and the first week of a year long. Pressing goes to the week under the finger, and dragging
 /// scrubs through the weeks while the ticks near the finger surface. Holding still opens a focus
-/// ring that spreads out the nearby weeks, so a drag then moves one week at a time. The heading
-/// opens the same choice as accessible buttons (`WeekPicker`), so VoiceOver skips this.
+/// ring that spreads out the nearby weeks, so a drag then moves one week at a time. Nothing else
+/// on the feed changes its week, so VoiceOver reads this as one adjustable control that steps
+/// through the weeks.
 struct WeekScrubber: View {
   let weeks: [String]
   let selected: String
@@ -73,7 +74,10 @@ struct WeekScrubber: View {
           return year(index) == nil ? .selection : .impact(weight: .light)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: focus != nil) { _, open in open }
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel("Week")
+        .accessibilityValue("\(Week.label(selected)), \(weekRange(selected))")
+        .accessibilityAdjustableAction(adjust)
     }
   }
 
@@ -170,6 +174,19 @@ struct WeekScrubber: View {
     } else if abs(value.translation.height) > Self.dragSlop {
       hold?.cancel()
     }
+  }
+
+  /// Newer weeks sit higher, so swiping up leads to them. A selection outside the list starts
+  /// from the newest week.
+  private func adjust(_ direction: AccessibilityAdjustmentDirection) {
+    guard let index = weeks.firstIndex(of: selected) else { return onSelect(weeks[0]) }
+    let next: Int
+    switch direction {
+    case .increment: next = index - 1
+    case .decrement: next = index + 1
+    @unknown default: return
+    }
+    if weeks.indices.contains(next) { onSelect(weeks[next]) }
   }
 
   /// Names the week under the finger and goes there.

@@ -10,7 +10,6 @@ struct FeedView: View {
   private var model: FeedWeeksModel { store.feedWeeks }
   private var weeks: [String] { model.weeks }
   @State private var selectedWeek = Week.monday()
-  @State private var pickingWeek = false
   private var followingCount: Int? { model.followingCount }
   private var weeksError: String? { model.error }
 
@@ -19,11 +18,9 @@ struct FeedView: View {
       let height = geometry.size.height
       let compact = height < 640
       VStack(alignment: .leading, spacing: compact ? 14 : 20) {
-        Button { pickingWeek = true } label: {
-          Text(Week.label(selectedWeek)).font(IndexFont.serif(compact ? 36 : 44, relativeTo: .largeTitle))
-            .tracking(-0.66).frame(maxWidth: .infinity, alignment: .leading)
-        }.buttonStyle(.plain).accessibilityAddTraits(.isHeader)
-          .accessibilityLabel("\(Week.label(selectedWeek)), jump to a week")
+        Text(Week.label(selectedWeek)).font(IndexFont.serif(compact ? 36 : 44, relativeTo: .largeTitle))
+          .tracking(-0.66).frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityAddTraits(.isHeader)
         FeedWeekView(week: selectedWeek, followingCount: followingCount, compact: compact)
           .id(selectedWeek)
       }.padding(.leading, 20).padding(.trailing, 36)
@@ -35,9 +32,6 @@ struct FeedView: View {
             .padding(.trailing, 4)
         }
     }.background(IndexPalette.background)
-      .sheet(isPresented: $pickingWeek) {
-        WeekPicker(weeks: weeks, selected: selectedWeek, onSelect: select)
-      }
       .task(id: visible) { if visible { await loadWeeks() } }
       .overlay(alignment: .bottom) {
         if let weeksError {
