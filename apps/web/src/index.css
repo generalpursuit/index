@@ -11,8 +11,8 @@ html.menu-bar-surface body {
 }
 /* Over the panel's glass, text and lines are translucent like macOS's vibrant labels, so they take
    on the tone of what is behind the panel instead of sitting on it in flat grey. Tune the alphas
-   here. Popups and dialogs are portaled outside main onto opaque surfaces and keep the app's
-   colors. */
+   here. Popups are portaled outside main: menus take these colors again below, and anything else
+   sits on an opaque surface and keeps the app's colors. */
 html.menu-bar-surface {
   --panel-label: rgb(0 0 0 / 0.88);
   --panel-secondary-label: rgb(0 0 0 / 0.55);
@@ -41,6 +41,71 @@ html.menu-bar-surface main {
 html.menu-bar-surface
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
   font-size: revert-layer;
+}
+/* A menu opened from the panel is a piece of the same glass, lifted: the native glass is already
+   behind the web view, so the menu only stops painting a card over it. The blur is what keeps it
+   legible, dissolving the rows under it that would otherwise show through its labels. The edge is
+   stronger than a separator so the outline holds on a bright backdrop. */
+html.menu-bar-surface [data-slot="dropdown-menu-content"] {
+  --foreground: var(--panel-label);
+  --subtle-foreground: var(--panel-secondary-label);
+  --muted-foreground: var(--panel-secondary-label);
+  --muted: var(--panel-fill);
+  --card: color-mix(in srgb, var(--panel-fill) 50%, transparent);
+  --border: color-mix(in srgb, var(--panel-label) 18%, transparent);
+  --menu-shadow: 0 8px 22px rgb(0 0 0 / 0.22);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+  min-width: 160px;
+  padding: 5px;
+  border-radius: 10px;
+}
+/* With Reduce transparency the panel is opaque, and so is the menu's card. */
+@media (prefers-reduced-transparency: reduce) {
+  html.menu-bar-surface [data-slot="dropdown-menu-content"] {
+    --foreground: inherit;
+    --subtle-foreground: inherit;
+    --muted-foreground: inherit;
+    --muted: inherit;
+    --card: inherit;
+    --border: inherit;
+    --menu-shadow: inherit;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Rows at the scale of the panel's footer items. Every row keeps the marker's column free, so
+   labels line up whether or not they are checked. */
+html.menu-bar-surface
+  :is(
+    [data-slot="dropdown-menu-item"],
+    [data-slot="dropdown-menu-radio-item"],
+    [data-slot="dropdown-menu-checkbox-item"]
+  ) {
+  min-height: 28px;
+  padding: 0 10px 0 24px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+html.menu-bar-surface [data-slot="dropdown-menu-content"] > [role="status"] {
+  padding: 5px 10px 5px 24px;
+}
+/* A check at the start marks the choice. The app's small square at the end would read as a
+   link's category here. */
+html.menu-bar-surface
+  :is(
+    [data-slot="dropdown-menu-radio-item-indicator"],
+    [data-slot="dropdown-menu-checkbox-item-indicator"]
+  ) {
+  right: auto;
+  left: 6px;
+}
+html.menu-bar-surface [data-slot="dropdown-menu-mark"] {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 @keyframes navigation-progress {
